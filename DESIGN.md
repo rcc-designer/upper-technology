@@ -4,7 +4,7 @@
 
 A marca atende pequenas empresas com sites, automação e IA. A home deve permitir reconhecer a oferta, explorar um serviço, conferir o fluxo ilustrativo e solicitar a auditoria gratuita. As páginas de serviço apresentam escopo e contexto antes de convidar ao contato. Use o conteúdo localizado de `src/content/` para inglês, português e espanhol. A troca de idioma aponta para a página equivalente.
 
-O título tem prioridade, seguido de uma descrição curta e de uma ação primária. Use uma ação secundária textual quando ela representar outro caminho útil. Trate serviços, processo, setores e FAQ como partes distintas da jornada. Preserve a identificação da demonstração como conceito. A foto da home é uma ilustração editorial gerada para o site.
+O título tem prioridade, seguido de uma descrição curta e de uma ação primária. Use uma ação secundária textual quando ela representar outro caminho útil. Trate serviços, processo, setores e FAQ como partes distintas da jornada. Preserve a identificação da demonstração como conceito. O vídeo da home é material editorial licenciado e ilustra o trabalho de desenvolvimento.
 
 ## Tokens
 
@@ -28,11 +28,12 @@ Use Manrope Variable servida localmente. O corpo começa em 16 px. Títulos esca
 | Componente | Regra |
 | --- | --- |
 | Cabeçalho | Logo original com recorte otimizado. Menu inline a partir de 961 px. Em larguras menores, o botão revela links, idiomas e auditoria em uma lista navegável por teclado. |
-| Hero | Texto, chamadas e imagem na ordem de leitura. Colunas a partir de 768 px. Foto decorativa com proporção reservada, WebP, `sizes` e prioridade alta. |
+| Hero | Título e chamadas em primeiro plano, com vídeo decorativo silencioso ao fundo. Poster WebP prioritário, controle de pausa e arquivo MP4 específico para telas menores. |
 | Serviços | Um link por serviço. Empilhe no mobile e use divisão vertical entre os três itens a partir de 768 px. |
 | Processo | Lista ordenada com etapa, título e descrição. Avalie as traduções antes de adicionar colunas. |
 | Demo | Botões de etapa com `aria-current="step"`. Anuncie o conteúdo ativo em uma região `aria-live` e mantenha a etapa acessível por ação direta ou avanço. |
 | FAQ | Use `details` e `summary`. A mudança de estado é imediata. |
+| Páginas internas | Cabeçalho azul-marinho com título, resumo e link para o início. Entregáveis, setores, demo e formulário usam superfícies claras com bordas leves. |
 | Formulários | Rótulos persistentes, campos de 16 px, mensagens situadas junto à ação, consentimento com rótulo e link separados. Use a mesma API para auditoria e contato, enviando `kind`. |
 | Foco e toque | Use foco de 3 px com afastamento de 4 px nos controles. Aplique áreas confortáveis de 44 px na navegação e nos principais controles. Devolva o foco ao botão ao fechar o menu com Escape. |
 
@@ -55,3 +56,10 @@ A base continua em Next.js, React, TypeScript e CSS. Os componentes interativos 
 Antes de aprovar uma alteração, execute `npm run lint`, `npm test`, `npm run typecheck`, `npm run build`, `node scripts/check-built-pages.mjs` e `npm run test:e2e`. Para a suíte de navegador, instale Chromium com `npx playwright install chromium` ou indique o Chromium disponível via `TEST_CHROMIUM_PATH`.
 
 A publicação segue [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md). Mantenha segredos no ambiente de deploy e faça a revisão no Preview da Vercel antes da promoção autorizada.
+
+
+### Vídeo e animação JavaScript
+
+O hero usa um trecho de nove segundos do [vídeo de Mikhail Nilov no Pexels](https://www.pexels.com/video/close-up-shot-of-a-person-typing-on-the-laptop-7989703/), com corte e compressão locais. O H.264 é servido do próprio site, com arquivos dedicados de 1280 px e 720 px e uma imagem estática WebP. O vídeo carrega apenas quando elegível para reprodução, pausa fora da área visível ou em outra aba e respeita `prefers-reduced-motion` e economia de dados quando o navegador informa essa preferência. O controle permite iniciar e pausar pelo teclado. Em erro de mídia a imagem permanece.
+
+Os títulos, cartões, etapas, trechos legais, demonstração e chamadas para ação usam `IntersectionObserver` e Web Animations API para entradas de 220 ms em `transform` e `opacity`. Elementos irmãos que entram juntos têm atraso de 34 ms, limitado a 68 ms. A primeira tela e os campos de formulário permanecem estáveis. O conteúdo está visível no HTML e qualquer animação em curso é cancelada ao receber foco, ao navegar ou ao alterar a preferência de movimento. As referências consultadas foram [Emil Kowalski](https://github.com/emilkowalski/skills) e as [diretrizes de interface da Vercel](https://github.com/vercel-labs/web-interface-guidelines).

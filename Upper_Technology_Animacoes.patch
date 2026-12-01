@@ -1,0 +1,331 @@
+From fcaf7199e5b58cb2b5bc6c50a1e11a4691f7225f Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Tue, 1 Dec 2026 13:46:19 -0500
+Subject: [PATCH] Animate content blocks on scroll across localized pages
+
+---
+ DESIGN.md                            |  2 +-
+ src/components/pages.tsx             | 29 +++++++------
+ src/components/section-motion.tsx    | 65 +++++++++++++++++++++-------
+ src/components/workflow.tsx          |  2 +-
+ tests/browser/section-motion.spec.ts | 56 ++++++++++++++++++++++++
+ 5 files changed, 123 insertions(+), 31 deletions(-)
+ create mode 100644 tests/browser/section-motion.spec.ts
+
+diff --git a/DESIGN.md b/DESIGN.md
+index 576f675..cedb220 100644
+--- a/DESIGN.md
++++ b/DESIGN.md
+@@ -62,4 +62,4 @@ A publicação segue [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md). Mantenh
+ 
+ O hero usa um trecho de nove segundos do [vídeo de Mikhail Nilov no Pexels](https://www.pexels.com/video/close-up-shot-of-a-person-typing-on-the-laptop-7989703/), com corte e compressão locais. O H.264 é servido do próprio site, com arquivos dedicados de 1280 px e 720 px e uma imagem estática WebP. O vídeo carrega apenas quando elegível para reprodução, pausa fora da área visível ou em outra aba e respeita `prefers-reduced-motion` e economia de dados quando o navegador informa essa preferência. O controle permite iniciar e pausar pelo teclado. Em erro de mídia a imagem permanece.
+ 
+-Os títulos de seção usam `IntersectionObserver` e Web Animations API para uma entrada única de 245 ms, somente em `transform` e `opacity`. O conteúdo está visível no HTML e as animações são canceladas ao navegar ou ao alterar a preferência de movimento. As referências consultadas foram [Emil Kowalski](https://github.com/emilkowalski/skills) e as [diretrizes de interface da Vercel](https://github.com/vercel-labs/web-interface-guidelines).
++Os títulos, cartões, etapas, trechos legais, demonstração e chamadas para ação usam `IntersectionObserver` e Web Animations API para entradas de 220 ms em `transform` e `opacity`. Elementos irmãos que entram juntos têm atraso de 34 ms, limitado a 68 ms. A primeira tela e os campos de formulário permanecem estáveis. O conteúdo está visível no HTML e qualquer animação em curso é cancelada ao receber foco, ao navegar ou ao alterar a preferência de movimento. As referências consultadas foram [Emil Kowalski](https://github.com/emilkowalski/skills) e as [diretrizes de interface da Vercel](https://github.com/vercel-labs/web-interface-guidelines).
+diff --git a/src/components/pages.tsx b/src/components/pages.tsx
+index 11ec04e..1ff3ce6 100644
+--- a/src/components/pages.tsx
++++ b/src/components/pages.tsx
+@@ -37,7 +37,7 @@ function CTA({ locale }: { locale: Locale }) {
+   const c = content[locale];
+   return (
+     <section className="cta-section">
+-      <div className="wrap cta-inner">
++      <div className="wrap cta-inner" data-section-motion>
+         <div>
+           <p className="eyebrow">{c.labels.next}</p>
+           <h2>{c.audit.intro}</h2>
+@@ -60,6 +60,7 @@ function ServiceRows({ locale }: { locale: Locale }) {
+         <Link
+           className="service-row"
+           data-service={service.key}
++          data-section-motion
+           key={service.key}
+           href={href(locale, service.key)}
+         >
+@@ -77,7 +78,7 @@ function Process({ locale }: { locale: Locale }) {
+   return (
+     <ol className="process-list">
+       {c.process.map((p, i) => (
+-        <li key={p.title}>
++        <li key={p.title} data-section-motion>
+           <span className="process-number">0{i + 1}</span>
+           <h3>{p.title}</h3>
+           <p>{p.body}</p>
+@@ -93,7 +94,7 @@ function FAQ({ locale }: { locale: Locale }) {
+       <SectionTitle label="FAQ" title={c.labels.faq} />
+       <div>
+         {c.faq.map((f) => (
+-          <details key={f.question}>
++          <details key={f.question} data-section-motion>
+             <summary>
+               {f.question}
+               <span aria-hidden="true">+</span>
+@@ -116,7 +117,7 @@ function Industries({
+   return (
+     <div className="industries-list">
+       {c.industries.map((x) => (
+-        <article key={x.name} className="industry">
++        <article key={x.name} className="industry" data-section-motion>
+           <p className="eyebrow industry-id">{x.phase}</p>
+           <h3>{x.name}</h3>
+           <p>{x.description}</p>
+@@ -243,14 +244,14 @@ export function PageContent({
+       <>
+         <PageHeading locale={locale} page={page} />
+         <section className="wrap service-detail">
+-          <div className="service-lead">
++          <div className="service-lead" data-section-motion>
+             <h2>{service.line}</h2>
+             <p className="lead">{service.description}</p>
+             <Link href={href(locale, "audit")} className="button">
+               {c.labels.start}
+             </Link>
+           </div>
+-          <div className="deliverables-panel">
++          <div className="deliverables-panel" data-section-motion>
+             <p className="eyebrow">{c.labels.included}</p>
+             <ol className="deliverables">
+               {service.deliverables.map((d, i) => (
+@@ -262,7 +263,7 @@ export function PageContent({
+             </ol>
+           </div>
+         </section>
+-        <section className="service-notes wrap">
++        <section className="service-notes wrap" data-section-motion>
+           <div>
+             <h2>{c.labels.fit}</h2>
+             <p>{service.fit}</p>
+@@ -315,7 +316,9 @@ export function PageContent({
+         <PageHeading locale={locale} page={page} />
+         <section className="wrap work-grid section compact">
+           <div>
+-            <h2 className="display-medium">{c.work.title}</h2>
++            <h2 className="display-medium" data-section-motion>
++              {c.work.title}
++            </h2>
+             <p className="lead">{c.work.body}</p>
+             <p className="caption">{c.work.notice}</p>
+             {page === "work" ? (
+@@ -330,7 +333,7 @@ export function PageContent({
+           </div>
+           <Workflow work={c.work} label={c.labels.demo} />
+         </section>
+-        <section className="wrap connection-strip">
++        <section className="wrap connection-strip" data-section-motion>
+           <p>{c.work.summary}</p>
+         </section>
+         <CTA locale={locale} />
+@@ -340,7 +343,7 @@ export function PageContent({
+     return (
+       <>
+         <PageHeading locale={locale} page={page} />
+-        <section className="wrap about-grid">
++        <section className="wrap about-grid" data-section-motion>
+           <h2>{c.about.intro}</h2>
+           <div>
+             {c.about.paragraphs.map((p) => (
+@@ -352,7 +355,7 @@ export function PageContent({
+         </section>
+         <section className="wrap principle-list">
+           {c.about.principles.map((p, i) => (
+-            <article key={p.title}>
++            <article key={p.title} data-section-motion>
+               <span className="service-index">0{i + 1}</span>
+               <h3>{p.title}</h3>
+               <p>{p.body}</p>
+@@ -370,7 +373,7 @@ export function PageContent({
+       <>
+         <PageHeading locale={locale} page={page} />
+         <section className="wrap contact-grid">
+-          <div>
++          <div data-section-motion>
+             <h2>{page === "audit" ? c.audit.intro : c.contact.intro}</h2>
+             {page === "audit" ? (
+               <>
+@@ -462,7 +465,7 @@ export function PageContent({
+       <article className="wrap legal">
+         <p className="eyebrow">{c.legal.updated}</p>
+         {c.legal[page === "privacy" ? "privacy" : "terms"].map((p) => (
+-          <section key={p.title}>
++          <section key={p.title} data-section-motion>
+             <h2>{p.title}</h2>
+             <p>{p.body}</p>
+           </section>
+diff --git a/src/components/section-motion.tsx b/src/components/section-motion.tsx
+index 404f97e..68681d8 100644
+--- a/src/components/section-motion.tsx
++++ b/src/components/section-motion.tsx
+@@ -3,45 +3,78 @@
+ import { useEffect } from "react";
+ import { usePathname } from "next/navigation";
+ 
++const targetSelector = "[data-section-motion]";
++
+ export function SectionMotion() {
+   const path = usePathname();
+ 
+   useEffect(() => {
++    if (!("IntersectionObserver" in window) || !Element.prototype.animate)
++      return;
+     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+-    const animations = new Set<Animation>();
++    const animations = new Map<Element, Animation>();
++    let initialScan = true;
++
+     const observer = new IntersectionObserver(
+       (entries) => {
+-        for (const entry of entries) {
+-          if (!entry.isIntersecting) continue;
+-          observer.unobserve(entry.target);
+-          if (reduced.matches) continue;
+-          const animation = entry.target.animate(
++        const enteredByParent = new Map<Element | null, number>();
++        for (const { target, isIntersecting } of entries) {
++          if (!isIntersecting) continue;
++          observer.unobserve(target);
++          if (
++            initialScan ||
++            reduced.matches ||
++            target.contains(document.activeElement)
++          )
++            continue;
++
++          const parent = target.parentElement;
++          const position = enteredByParent.get(parent) ?? 0;
++          enteredByParent.set(parent, position + 1);
++
++          const animation = target.animate(
+             [
+-              { opacity: 0.76, transform: "translateY(7px)" },
++              { opacity: 0.84, transform: "translateY(12px)" },
+               { opacity: 1, transform: "none" },
+             ],
+-            { duration: 245, easing: "cubic-bezier(.23, 1, .32, 1)" },
++            {
++              duration: 220,
++              delay: Math.min(position, 2) * 34,
++              easing: "cubic-bezier(.23, 1, .32, 1)",
++              fill: "backwards",
++            },
+           );
+-          animations.add(animation);
+-          animation.finished
+-            .catch(() => {})
+-            .finally(() => animations.delete(animation));
++          animations.set(target, animation);
++          const clear = () => animations.delete(target);
++          animation.finished.then(clear, clear);
+         }
++        initialScan = false;
+       },
+-      { threshold: 0.14 },
++      { rootMargin: "0px 0px -48px 0px" },
+     );
+ 
+     function cancelMotion() {
+-      for (const animation of animations) animation.cancel();
++      for (const animation of animations.values()) animation.cancel();
+       animations.clear();
+     }
+ 
+-    for (const heading of document.querySelectorAll("[data-section-motion]")) {
+-      observer.observe(heading);
++    function keepFocusStill(event: FocusEvent) {
++      if (!(event.target instanceof Element)) return;
++      const target = event.target.closest(targetSelector);
++      if (!target) return;
++      observer.unobserve(target);
++      animations.get(target)?.cancel();
+     }
++
++    for (const target of document.querySelectorAll(targetSelector)) {
++      observer.observe(target);
++    }
++
++    document.addEventListener("focusin", keepFocusStill);
+     reduced.addEventListener("change", cancelMotion);
+     return () => {
+       observer.disconnect();
++      document.removeEventListener("focusin", keepFocusStill);
+       reduced.removeEventListener("change", cancelMotion);
+       cancelMotion();
+     };
+diff --git a/src/components/workflow.tsx b/src/components/workflow.tsx
+index a549a3f..a42aaf6 100644
+--- a/src/components/workflow.tsx
++++ b/src/components/workflow.tsx
+@@ -12,7 +12,7 @@ export function Workflow({
+ }) {
+   const [step, setStep] = useState(0);
+   return (
+-    <div className="workflow">
++    <div className="workflow" data-section-motion>
+       <div className="workflow-meta">
+         <span>{label}</span>
+         <span>
+diff --git a/tests/browser/section-motion.spec.ts b/tests/browser/section-motion.spec.ts
+new file mode 100644
+index 0000000..7686fc4
+--- /dev/null
++++ b/tests/browser/section-motion.spec.ts
+@@ -0,0 +1,56 @@
++import { expect, test } from "@playwright/test";
++
++test("content reveals only once when entering the viewport", async ({
++  page,
++}) => {
++  await page.goto("/en");
++  const target = page.locator(".cta-inner");
++  await target.evaluate((element) => {
++    const animate = element.animate.bind(element);
++    element.animate = (...args) => {
++      element.setAttribute("data-test-animation", "played");
++      return animate(...args);
++    };
++  });
++  await expect(target).not.toHaveAttribute("data-test-animation");
++  await target.scrollIntoViewIfNeeded();
++  await expect(target).toHaveAttribute("data-test-animation", "played");
++  await expect
++    .poll(() => target.evaluate((element) => element.getAnimations().length))
++    .toBe(0);
++
++  await target.evaluate((element) =>
++    element.removeAttribute("data-test-animation"),
++  );
++  await page.evaluate(() => window.scrollTo(0, 0));
++  await target.scrollIntoViewIfNeeded();
++  await expect(target).not.toHaveAttribute("data-test-animation");
++});
++
++test("reduced motion and keyboard focus keep content stationary", async ({
++  page,
++}) => {
++  await page.emulateMedia({ reducedMotion: "reduce" });
++  await page.goto("/pt/politica-de-privacidade");
++  const section = page.locator(".legal section").last();
++  await section.evaluate((element) => {
++    const animate = element.animate.bind(element);
++    element.animate = (...args) => {
++      element.setAttribute("data-test-animation", "played");
++      return animate(...args);
++    };
++  });
++  await section.scrollIntoViewIfNeeded();
++  await expect(section).toBeInViewport();
++  await expect(section).not.toHaveAttribute("data-test-animation");
++
++  await page.emulateMedia({ reducedMotion: "no-preference" });
++  await page.goto("/en");
++  const cta = page.locator(".cta-inner");
++  const link = cta.getByRole("link");
++  await link.focus();
++  await expect(link).toBeFocused();
++  await expect
++    .poll(() => cta.evaluate((element) => element.getAnimations().length))
++    .toBe(0);
++});
+-- 
+2.56.1
+

@@ -6,9 +6,28 @@ import { site } from "@/lib/config";
 import { Workflow } from "./workflow";
 import { AuditForm } from "./audit-form";
 import { TrackedLink } from "./analytics";
+import { HeroVideo } from "./hero-video";
+
+const heroVideoCopy = {
+  en: {
+    play: "Play background video",
+    pause: "Pause background video",
+    home: "Home",
+  },
+  pt: {
+    play: "Reproduzir vídeo de fundo",
+    pause: "Pausar vídeo de fundo",
+    home: "Início",
+  },
+  es: {
+    play: "Reproducir vídeo de fondo",
+    pause: "Pausar vídeo de fondo",
+    home: "Inicio",
+  },
+};
 function SectionTitle({ label, title }: { label: string; title: string }) {
   return (
-    <div className="section-heading">
+    <div className="section-heading" data-section-motion>
       <p className="eyebrow">{label.replace(/^\d+ \/ /, "")}</p>
       <h2>{title.replace("\n", " ")}</h2>
     </div>
@@ -18,7 +37,7 @@ function CTA({ locale }: { locale: Locale }) {
   const c = content[locale];
   return (
     <section className="cta-section">
-      <div className="wrap cta-inner">
+      <div className="wrap cta-inner" data-section-motion>
         <div>
           <p className="eyebrow">{c.labels.next}</p>
           <h2>{c.audit.intro}</h2>
@@ -40,9 +59,12 @@ function ServiceRows({ locale }: { locale: Locale }) {
       {c.services.map((service) => (
         <Link
           className="service-row"
+          data-service={service.key}
+          data-section-motion
           key={service.key}
           href={href(locale, service.key)}
         >
+          <span className="service-mark" aria-hidden="true" />
           <h3>{service.title}</h3>
           <p>{service.line}</p>
           <span className="service-action">{c.labels.explore}</span>
@@ -56,7 +78,7 @@ function Process({ locale }: { locale: Locale }) {
   return (
     <ol className="process-list">
       {c.process.map((p, i) => (
-        <li key={p.title}>
+        <li key={p.title} data-section-motion>
           <span className="process-number">0{i + 1}</span>
           <h3>{p.title}</h3>
           <p>{p.body}</p>
@@ -72,7 +94,7 @@ function FAQ({ locale }: { locale: Locale }) {
       <SectionTitle label="FAQ" title={c.labels.faq} />
       <div>
         {c.faq.map((f) => (
-          <details key={f.question}>
+          <details key={f.question} data-section-motion>
             <summary>
               {f.question}
               <span aria-hidden="true">+</span>
@@ -95,7 +117,7 @@ function Industries({
   return (
     <div className="industries-list">
       {c.industries.map((x) => (
-        <article key={x.name} className="industry">
+        <article key={x.name} className="industry" data-section-motion>
           <p className="eyebrow industry-id">{x.phase}</p>
           <h3>{x.name}</h3>
           <p>{x.description}</p>
@@ -115,34 +137,39 @@ function Home({ locale }: { locale: Locale }) {
   const c = content[locale];
   return (
     <>
-      <section className="hero wrap">
-        <div className="hero-copy">
-          <p className="eyebrow">{c.pages.home.eyebrow}</p>
-          <h1>
-            {c.home.headline[0]}
-            <span>{c.home.headline[1]}</span>
-          </h1>
-          <p className="lead">{c.home.intro}</p>
-          <div className="hero-actions">
-            <Link className="button" href={href(locale, "audit")}>
-              {c.nav.audit}
-            </Link>
-            <Link className="text-link" href={href(locale, "services")}>
-              {c.home.secondary}
-            </Link>
+      <section className="cinematic-hero">
+        <Image
+          className="hero-poster"
+          src="/upper-hero-poster.webp"
+          alt=""
+          fill
+          fetchPriority="high"
+          loading="eager"
+          sizes="100vw"
+        />
+        <div className="wrap cinematic-inner">
+          <div className="hero-copy">
+            <p className="eyebrow">{c.pages.home.eyebrow}</p>
+            <h1>
+              {c.home.headline[0]}
+              <span>{c.home.headline[1]}</span>
+            </h1>
+            <p className="lead">{c.home.intro}</p>
+            <div className="hero-actions">
+              <Link className="button" href={href(locale, "audit")}>
+                {c.nav.audit}
+              </Link>
+              <Link className="text-link" href={href(locale, "services")}>
+                {c.home.secondary}
+              </Link>
+            </div>
           </div>
+          <p className="hero-region">{c.home.top}</p>
         </div>
-        <figure className="hero-media">
-          <Image
-            src="/upper-studio.webp"
-            alt=""
-            fill
-            fetchPriority="high"
-            loading="eager"
-            sizes="(max-width: 767px) calc(100vw - 40px), (max-width: 1280px) 48vw, 630px"
-          />
-          <figcaption>{c.home.top}</figcaption>
-        </figure>
+        <HeroVideo
+          play={heroVideoCopy[locale].play}
+          pause={heroVideoCopy[locale].pause}
+        />
       </section>
       <section className="section wrap capabilities">
         <SectionTitle
@@ -185,8 +212,11 @@ function Home({ locale }: { locale: Locale }) {
 function PageHeading({ locale, page }: { locale: Locale; page: PageKey }) {
   const p = content[locale].pages[page];
   return (
-    <div className="page-heading">
+    <div className="page-heading" data-page={page}>
       <div className="wrap">
+        <Link className="page-home" href={href(locale, "home")}>
+          {heroVideoCopy[locale].home}
+        </Link>
         <p className="eyebrow">
           {p.eyebrow.replace(
             /^(?:\d+ \/ |(?:Service|Serviço|Servicio) \d+ \/ )/,
@@ -194,6 +224,7 @@ function PageHeading({ locale, page }: { locale: Locale; page: PageKey }) {
           )}
         </p>
         <h1>{p.title}</h1>
+        <p className="page-description">{p.description}</p>
       </div>
     </div>
   );
@@ -213,14 +244,14 @@ export function PageContent({
       <>
         <PageHeading locale={locale} page={page} />
         <section className="wrap service-detail">
-          <div className="service-lead">
+          <div className="service-lead" data-section-motion>
             <h2>{service.line}</h2>
             <p className="lead">{service.description}</p>
             <Link href={href(locale, "audit")} className="button">
               {c.labels.start}
             </Link>
           </div>
-          <div>
+          <div className="deliverables-panel" data-section-motion>
             <p className="eyebrow">{c.labels.included}</p>
             <ol className="deliverables">
               {service.deliverables.map((d, i) => (
@@ -232,7 +263,7 @@ export function PageContent({
             </ol>
           </div>
         </section>
-        <section className="service-notes wrap">
+        <section className="service-notes wrap" data-section-motion>
           <div>
             <h2>{c.labels.fit}</h2>
             <p>{service.fit}</p>
@@ -285,7 +316,9 @@ export function PageContent({
         <PageHeading locale={locale} page={page} />
         <section className="wrap work-grid section compact">
           <div>
-            <h2 className="display-medium">{c.work.title}</h2>
+            <h2 className="display-medium" data-section-motion>
+              {c.work.title}
+            </h2>
             <p className="lead">{c.work.body}</p>
             <p className="caption">{c.work.notice}</p>
             {page === "work" ? (
@@ -300,7 +333,7 @@ export function PageContent({
           </div>
           <Workflow work={c.work} label={c.labels.demo} />
         </section>
-        <section className="wrap connection-strip">
+        <section className="wrap connection-strip" data-section-motion>
           <p>{c.work.summary}</p>
         </section>
         <CTA locale={locale} />
@@ -310,7 +343,7 @@ export function PageContent({
     return (
       <>
         <PageHeading locale={locale} page={page} />
-        <section className="wrap about-grid">
+        <section className="wrap about-grid" data-section-motion>
           <h2>{c.about.intro}</h2>
           <div>
             {c.about.paragraphs.map((p) => (
@@ -322,7 +355,7 @@ export function PageContent({
         </section>
         <section className="wrap principle-list">
           {c.about.principles.map((p, i) => (
-            <article key={p.title}>
+            <article key={p.title} data-section-motion>
               <span className="service-index">0{i + 1}</span>
               <h3>{p.title}</h3>
               <p>{p.body}</p>
@@ -340,7 +373,7 @@ export function PageContent({
       <>
         <PageHeading locale={locale} page={page} />
         <section className="wrap contact-grid">
-          <div>
+          <div data-section-motion>
             <h2>{page === "audit" ? c.audit.intro : c.contact.intro}</h2>
             {page === "audit" ? (
               <>
@@ -432,7 +465,7 @@ export function PageContent({
       <article className="wrap legal">
         <p className="eyebrow">{c.legal.updated}</p>
         {c.legal[page === "privacy" ? "privacy" : "terms"].map((p) => (
-          <section key={p.title}>
+          <section key={p.title} data-section-motion>
             <h2>{p.title}</h2>
             <p>{p.body}</p>
           </section>

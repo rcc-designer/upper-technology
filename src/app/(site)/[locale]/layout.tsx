@@ -5,6 +5,7 @@ import { content } from "@/content";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import "@/styles/globals.css";
+import { SectionMotion } from "@/components/section-motion";
 export const metadata: Metadata = {
   icons: { icon: "/favicon.png", apple: "/apple-touch-icon.png" },
 };
@@ -26,6 +27,7 @@ export default async function LocaleLayout({
         <Header locale={locale} nav={content[locale].nav} />
         {children}
         <Footer locale={locale} />
+        <SectionMotion />
       </body>
     </html>
   );

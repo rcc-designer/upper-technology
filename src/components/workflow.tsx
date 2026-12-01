@@ -12,7 +12,7 @@ export function Workflow({
 }) {
   const [step, setStep] = useState(0);
   return (
-    <div className="workflow">
+    <div className="workflow" data-section-motion>
       <div className="workflow-meta">
         <span>{label}</span>
         <span>
