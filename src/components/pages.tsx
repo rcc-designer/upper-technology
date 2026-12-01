@@ -365,7 +365,7 @@ export function PageContent({
                   event="contact_click"
                   className="text-link"
                 >
-                  Instagram @uppertechnology
+                  Instagram @upper.technology
                 </TrackedLink>
                 {site.email && (
                   <p>
