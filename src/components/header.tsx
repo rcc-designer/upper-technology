@@ -1,20 +1,129 @@
-'use client';
-import Link from 'next/link';
-import Image from 'next/image';
-import { usePathname } from 'next/navigation';
-import { useState } from 'react';
-import { locales,href,pageFromSlug,type Locale } from '@/lib/routes';
-import { content } from '@/content';
-import { site } from '@/lib/config';
-export function Header({locale}:{locale:Locale}) {
- const [open,setOpen]=useState(false);const pathname=usePathname();const c=content[locale];
- const key=pageFromSlug(locale,pathname.split('/').slice(2).join('/'))??'home';
- return <header className="site-header"><a className="skip-link" href="#main">{c.nav.skip}</a><div className="header-inner">
- <Link href={href(locale,'home')} className="brand" aria-label="Upper Technology"><Image src="/logo-upper-technology.jpg" alt="" width={1080} height={1080} priority sizes="(max-width: 700px) 195px, 240px" /></Link>
- <button className="menu-toggle" aria-expanded={open} aria-controls="primary-navigation" onClick={()=>setOpen(!open)}>{open?c.nav.close:c.nav.menu}<span aria-hidden="true">{open?'×':'+'}</span></button>
- <nav id="primary-navigation" className={open?'navigation open':'navigation'} aria-label={c.nav.menu} onKeyDown={e=>{if(e.key==='Escape')setOpen(false)}}>
- <div className="nav-links">{(['services','industries','work','about'] as const).map(k=><Link key={k} href={href(locale,k)} aria-current={key===k?'page':undefined} onClick={()=>setOpen(false)}>{c.nav[k]}</Link>)}</div>
- <div className="language-switch" aria-label={c.nav.language}>{locales.map(l=><Link key={l} href={href(l,key)} lang={l} hrefLang={l} aria-label={site.languages[l]} aria-current={locale===l?'true':undefined} onClick={()=>setOpen(false)}>{l.toUpperCase()}</Link>)}</div>
- <Link className="header-cta" href={href(locale,'audit')} onClick={()=>setOpen(false)}>{c.nav.audit}</Link>
- </nav></div></header>;
+"use client";
+
+import Link from "next/link";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import { useRef, useState, type KeyboardEvent } from "react";
+import { locales, href, pageFromSlug, type Locale } from "@/lib/routes";
+import type { Content } from "@/content/en";
+import { site } from "@/lib/config";
+
+export function Header({
+  locale,
+  nav,
+}: {
+  locale: Locale;
+  nav: Content["nav"];
+}) {
+  const [open, setOpen] = useState(false);
+  const [pointerOpened, setPointerOpened] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const pathname = usePathname();
+  const key =
+    pageFromSlug(locale, pathname.split("/").slice(2).join("/")) ?? "home";
+
+  function dismiss(event: KeyboardEvent<HTMLElement>) {
+    if (
+      event.key !== "Escape" ||
+      !open ||
+      !toggle.current?.getClientRects().length
+    )
+      return;
+    setOpen(false);
+    toggle.current.focus();
+  }
+
+  return (
+    <header
+      className="site-header"
+      onKeyDown={dismiss}
+      onBlur={(event) => {
+        if (open && !event.currentTarget.contains(event.relatedTarget))
+          setOpen(false);
+      }}
+    >
+      <a className="skip-link" href="#main">
+        {nav.skip}
+      </a>
+      <div className="header-inner">
+        <Link
+          href={href(locale, "home")}
+          className="brand"
+          aria-label="Upper Technology"
+          onClick={() => setOpen(false)}
+        >
+          <Image
+            src="/upper-wordmark.webp"
+            alt=""
+            width={504}
+            height={187}
+            loading="eager"
+            sizes="154px"
+          />
+        </Link>
+        <button
+          ref={toggle}
+          className="menu-toggle"
+          aria-expanded={open}
+          aria-controls="primary-navigation"
+          onClick={(event) => {
+            setPointerOpened(event.detail > 0);
+            setOpen(!open);
+          }}
+        >
+          <span className="menu-icon" aria-hidden="true" />
+          <span className="sr-only">{open ? nav.close : nav.menu}</span>
+          <span aria-hidden="true">{nav.menu}</span>
+        </button>
+        <nav
+          id="primary-navigation"
+          className="navigation"
+          data-open={open}
+          data-pointer={pointerOpened}
+          aria-label={nav.menu}
+        >
+          <div className="nav-links">
+            {(["services", "industries", "work", "about"] as const).map(
+              (item) => (
+                <Link
+                  key={item}
+                  href={href(locale, item)}
+                  aria-current={key === item ? "page" : undefined}
+                  onClick={() => setOpen(false)}
+                >
+                  {nav[item]}
+                </Link>
+              ),
+            )}
+          </div>
+          <div
+            className="language-switch"
+            role="group"
+            aria-label={nav.language}
+          >
+            {locales.map((language) => (
+              <Link
+                key={language}
+                href={href(language, key)}
+                lang={language}
+                hrefLang={language}
+                aria-label={site.languages[language]}
+                aria-current={locale === language ? "true" : undefined}
+                onClick={() => setOpen(false)}
+              >
+                {language.toUpperCase()}
+              </Link>
+            ))}
+          </div>
+          <Link
+            className="button header-cta"
+            href={href(locale, "audit")}
+            onClick={() => setOpen(false)}
+          >
+            {nav.audit}
+          </Link>
+        </nav>
+      </div>
+    </header>
+  );
 }

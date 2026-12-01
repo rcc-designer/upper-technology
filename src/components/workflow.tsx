@@ -1,5 +1,54 @@
-'use client';
-import { useState } from 'react';
-import { content } from '@/content';
-import type { Locale } from '@/lib/routes';
-export function Workflow({locale}:{locale:Locale}) {const [step,setStep]=useState(0);const c=content[locale];return <div className="workflow"><div className="workflow-meta"><span>{c.labels.demo}</span><span>0{step+1} / 03</span></div><ol className="workflow-steps">{c.work.steps.map((s,i)=><li key={s} className={i===step?'active':i<step?'complete':''}><button onClick={()=>setStep(i)} aria-current={i===step?'step':undefined}><span className="step-number">0{i+1}</span><span>{s}</span></button></li>)}</ol><div className="workflow-detail" aria-live="polite"><span className="eyebrow">{c.work.state}</span><h3>{c.work.steps[step]}</h3><p>{c.work.stepDetails[step]}</p></div><div className="workflow-control"><button className="button" onClick={()=>setStep((step+1)%3)}>{step===2?c.work.reset:c.work.button}</button><span aria-hidden="true">{['● ○ ○','● ● ○','● ● ●'][step]}</span></div></div>;}
+"use client";
+
+import { useState } from "react";
+import type { Content } from "@/content/en";
+
+export function Workflow({
+  work,
+  label,
+}: {
+  work: Pick<Content["work"], "steps" | "stepDetails" | "button" | "reset">;
+  label: string;
+}) {
+  const [step, setStep] = useState(0);
+  return (
+    <div className="workflow">
+      <div className="workflow-meta">
+        <span>{label}</span>
+        <span>
+          {String(step + 1).padStart(2, "0")} /{" "}
+          {String(work.steps.length).padStart(2, "0")}
+        </span>
+      </div>
+      <ol className="workflow-steps">
+        {work.steps.map((title, index) => (
+          <li key={title}>
+            <button
+              type="button"
+              onClick={() => setStep(index)}
+              aria-current={index === step ? "step" : undefined}
+            >
+              <span className="step-number" aria-hidden="true">
+                {index + 1}
+              </span>
+              <span>{title}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className="workflow-detail" aria-live="polite" aria-atomic="true">
+        <h3>{work.steps[step]}</h3>
+        <p>{work.stepDetails[step]}</p>
+      </div>
+      <div className="workflow-control">
+        <button
+          type="button"
+          className="button"
+          onClick={() => setStep((step + 1) % work.steps.length)}
+        >
+          {step === work.steps.length - 1 ? work.reset : work.button}
+        </button>
+      </div>
+    </div>
+  );
+}
