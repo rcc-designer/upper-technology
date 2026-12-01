@@ -5,7 +5,7 @@ export const site = {
   tagline: 'Build. Connect. Automate. Grow.',
   url: rawUrl && /^https?:\/\//.test(rawUrl) ? rawUrl : undefined,
   email: '', phone: '', whatsapp: '',
-  instagram: 'https://www.instagram.com/uppertechnology/',
+  instagram: 'https://www.instagram.com/upper.technology/',
   schedulingUrl: '',
   serviceAreas: ['Orlando','Kissimmee','Celebration','Central Florida'],
   languages: { en:'English',pt:'Português',es:'Español' },
